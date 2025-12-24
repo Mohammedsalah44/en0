@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Exam Seat Lookup - KSUI</title>
+    <!-- استدعاء خطوط واضحة وجميلة (Cairo للعربي و Poppins للإنجليزي) -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Poppins:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif; /* الخط الأساسي */
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            /* خلفية متحركة هادئة */
+            background: linear-gradient(-45deg, #ff9a9e, #fad0c4, #fad0c4, #a18cd1);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            padding: 15px;
+            color: #333;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* الحاوية الرئيسية */
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 25px;
+            padding: 30px 20px;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            text-align: center;
+            animation: slideIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* اسمك: واضح جداً وبشكل بارز */
+        .creator-header {
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.8rem; /* حجم كبير */
+            font-weight: 900; /* عريض جداً */
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            /* تدرج لوني للنص */
+            background: linear-gradient(90deg, #333333, #111111);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px;
+            filter: drop-shadow(0px 2px 2px rgba(0,0,0,0.2));
+        }
+
+        /* اسم المادة */
+        .course-title {
+            font-size: 1.4rem;
+            font-weight: 900;
+            color: #2d3436;
+            margin-bottom: 5px;
+            line-height: 1.3;
+        }
+
+        /* اليوم */
+        .date-text {
+            font-size: 0.9rem;
+            color: #636e72;
+            margin-bottom: 25px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        /* حقل البحث */
+        .search-box {
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 18px 20px;
+            font-size: 1.2rem;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            border: none;
+            border-radius: 15px;
+            /* تدرج لوني داخل مربع البحث */
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #ffffff; /* نص أبيض للوضوح */
+            box-shadow: 0 10px 25px rgba(118, 75, 162, 0.4);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            text-align: center;
+        }
+
+        .search-box input::placeholder {
+            color: rgba(255, 255, 255, 0.7); /* لون النص الشفاف */
+        }
+
+        .search-box input:focus {
+            transform: scale(1.02);
+            box-shadow: 0 15px 35px rgba(118, 75, 162, 0.5);
+        }
+
+        /* بطاقة النتيجة */
+        .result-card {
+            display: none;
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 25px;
+            margin-top: 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            border: 1px solid #eee;
+            animation: expandCard 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes expandCard {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .student-info h2 {
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.3rem;
+            color: #2d3436;
+            margin-bottom: 5px;
+            font-weight: 700;
+            word-break: break-word;
+            /* محاذاة الاسم لليسار لأنه إنجليزي */
+            text-align: left; 
+            direction: ltr;
+        }
+
+        .student-id {
+            font-size: 0.9rem;
+            color: #b2bec3;
+            margin-bottom: 20px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 700;
+            text-align: left;
+            direction: ltr;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            text-align: right; /* العناوين العربية لليمين */
+        }
+
+        .detail-item {
+            background: #f1f2f6;
+            padding: 15px;
+            border-radius: 12px;
+            border-right: 5px solid #764ba2; /* خط ملون يمين */
+            text-align: right;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .detail-label {
+            font-size: 0.9rem;
+            color: #636e72;
+            font-weight: 700;
+            flex: 1;
+        }
+
+        /* تنسيق النصوص الإنجليزية داخل البطاقة */
+        .detail-value {
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: #2d3436;
+            /* محاذاة لليسار */
+            text-align: left;
+            direction: ltr; /* الاتجاه من اليسار لليمين */
+            flex: 1;
+            padding-right: 10px;
+        }
+
+        /* رسالة الخطأ */
+        .error-msg {
+            display: none;
+            color: #e17055;
+            font-weight: 800;
+            margin-top: 15px;
+            font-size: 1rem;
+            font-family: 'Cairo', sans-serif;
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .footer-note {
+            margin-top: 30px;
+            font-size: 0.7rem;
+            color: #b2bec3;
+            opacity: 0.8;
+            font-family: 'Cairo', sans-serif;
+            font-weight: 600;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- اسمك بأكبر حجم وأوضح شكل -->
+        <div class="creator-header">BY Mohamed salah</div>
+        
+        <div class="course-title">مادة اللغة الإنجليزية 1 (Online)</div>
+        <div class="date-text">يوم الخميس 25 ديسمبر 2025</div>
+
+        <div class="search-box">
+            <input type="number" id="searchInput" placeholder="أدخل رقم الجلوس (ID) هنا..." inputmode="numeric">
+        </div>
+
+        <div id="errorMsg" class="error-msg">⚠️ عفواً، الرقم غير موجود</div>
+
+        <div id="resultCard" class="result-card">
+            <div class="student-info">
+                <!-- الاسم سيتجه لليسار -->
+                <h2 id="studentName">Name Here</h2>
+                <div class="student-id">ID: <span id="studentID">---</span></div>
+            </div>
+
+            <div class="details-grid">
+                <div class="detail-item">
+                    <span class="detail-label">رقم الجلوس</span>
+                    <!-- القيمة ستظهر لليسار -->
+                    <span class="detail-value" id="seatNum">---</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">القاعة (Room)</span>
+                    <!-- القاعة ستظهر لليسار -->
+                    <span class="detail-value" id="roomFacility" style="color: #764ba2;">---</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">التوقيت (Time)</span>
+                    <span class="detail-value" id="examTime">---</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-note">
+            Ministry of Higher Education - KSUI<br>
+            Registration & Examinations Department
+        </div>
+    </div>
+
+    <script>
+        // قاعدة البيانات (كما هي)
+        const students = [
+            // --- TUR_I108 ---
+            { id: "225101640", name: "Atef Ahmed Atef Ahmed Ebrahim", seat: "343", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101641", name: "Shahd Ebrahim Abdrabo Abdelaziz", seat: "344", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101642", name: "Yousef Hassan Ali Hassan Salem", seat: "345", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101643", name: "Sama Gomaa Mohamed Ibrahim", seat: "346", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101644", name: "Moaz Mohamed Yosre Mohamed Elnagar", seat: "347", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101645", name: "Bakr Mohamed Bakr Abd Elwarth", seat: "348", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101646", name: "Ahmed Mohamed Kamel Mahmoud", seat: "349", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101647", name: "Shawky Ahmed Shawky", seat: "350", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101648", name: "Rewaa Raed Fathy", seat: "351", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101649", name: "Rania Elsayed Samir Elboraie", seat: "352", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101650", name: "Mohamed Atia Fatahlah Atia", seat: "353", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101651", name: "Mostafa Ali Abdalaty Elsayed", seat: "354", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101652", name: "Mariam Khamis Mohamed Mostafa", seat: "355", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101653", name: "Abd Elrahman Samy Fahmy", seat: "356", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101654", name: "Mohamed Mustafa Mohamed Abd Elfatah", seat: "357", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101655", name: "Helal Mohamed Helal Abd Elaziz", seat: "358", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101656", name: "Allya Hosame Adel Abd Elghany Hassan", seat: "359", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101657", name: "Eman Abdellah Abdelghany Khaireldin", seat: "360", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101658", name: "Mahmoud Adel Kandel", seat: "361", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101659", name: "Aya Hassan Ramadan Abo Regal", seat: "362", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101660", name: "Shaza Mohamed Salah Elshnawy", seat: "363", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101661", name: "Aya Hany Abd Al Fatah", seat: "364", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101662", name: "Khaled Mohamed Elsayed Eltamry", seat: "365", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101663", name: "Bashaher Abdullah Aljohani", seat: "366", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101664", name: "Talal Mohamed Hammed Alshammari", seat: "367", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101665", name: "Halah Faisal Mohammed Abdalgader", seat: "368", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101666", name: "Malak Ahmed Ezzat Mohamed Shehata", seat: "369", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101667", name: "Marim Amin Elsayed Attia Salim", seat: "370", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101668", name: "Mohamed Sobhy Mohamed Abd Elfatah Ayad", seat: "371", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101669", name: "Asmaa Mohamed Saad Elsherbeny Elrefaae", seat: "372", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101670", name: "Donia Wael Salah Abd Elnaby Mohamed", seat: "373", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101671", name: "Menna Mohamed Ahmed Mohamed", seat: "374", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101673", name: "Youssef Hamam Ezz Eldin Ahmed", seat: "375", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101674", name: "Ayda Essam Abdelrahman Mohamed Elsharawy", seat: "376", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101675", name: "Shorouk Ramadan Genaidy Zaki Mohamed", seat: "377", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101677", name: "Adham Emad Mohamed Eid", seat: "378", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101678", name: "Asmaa Reda Mahmoud Mohammed Alhawary", seat: "379", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101679", name: "Mahmoud Yasser Mohamed Ghazy Fouda", seat: "380", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101680", name: "Alaa Alaa Elsayed Abdelrehim", seat: "381", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101681", name: "Mostafa Ebrahim Mostafa Ahmed Ebrahim", seat: "382", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101682", name: "Zeyad Hassan Mohammed", seat: "383", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+            { id: "225101683", name: "Abdullah Faisal H Samman", seat: "384", room: "TUR_I108", time: "04:15 PM to 05:45 PM" },
+
+            // --- TUR_I109 ---
+            { id: "225101684", name: "Turki Ali S Almarwani", seat: "385", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+            { id: "225101685", name: "Yasir Fahad O Aljohani", seat: "386", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+            { id: "225101686", name: "Retaj Ahmed M Aljohani", seat: "387", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+            { id: "225101687", name: "Mohamed Gamal Megahed", seat: "388", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+            { id: "225101688", name: "Mohamed Maged Subhy Mohamed", seat: "389", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+            { id: "225101689", name: "Fatma Amad Slama", seat: "390", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+            { id: "225101690", name: "Dina Gaber Mohamed Gaber", seat: "391", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+            { id: "225101691", name: "Shahd Hamed Elhoseny", seat: "392", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+            { id: "225101692", name: "Mohamed Ebrahim Mohamed Elmagrabe Nasef", seat: "393", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+            { id: "225101693", name: "Fahmy Emad Fahmy Mustafa", seat: "394", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+            { id: "225101694", name: "Hend Hany Abd Hamid Ghazy", seat: "395", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+            { id: "225101695", name: "Sara Emad Hamdy Seliman Seliman", seat: "396", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+            { id: "225101696", name: "Mahmoud Aaboelhasan Elshazly", seat: "397", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+            { id: "225101697", name: "Sobhy Hassan Sobhy Hassan Youssef", seat: "398", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+            { id: "225101698", name: "Abdelrhman Sabry Abselhalim Ebrahim", seat: "399", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+            { id: "225101811", name: "Mohamed Abd Elbaset Atya", seat: "400", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+            { id: "225101839", name: "Mona Mohammed Abd Elraof Mohammed Zedain", seat: "401", room: "TUR_I109", time: "04:15 PM to 05:45 PM" },
+
+            // --- TUR_I107 ---
+            { id: "225101604", name: "Hager Mohamed Ghanem Elhosary", seat: "309", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101605", name: "Hager Mohamed Fathe", seat: "310", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101606", name: "Heba Mohamed Abdelrehem Elbatal", seat: "311", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101607", name: "Heba Waleed Mohamed Diab", seat: "312", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101608", name: "Hisham Farag Kamel Mohammed Abdelghany Khlifa", seat: "313", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101609", name: "Hana Ashraf Abd Elaziz", seat: "314", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101610", name: "Hana Amgad Nassem Elatawy", seat: "315", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101611", name: "Hana Yehya Ibrahim Mahmoud", seat: "316", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101612", name: "Hend Ebrahim Alsayed Abdalaziz", seat: "317", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101613", name: "Wael Salah Ibrahim Mustafa", seat: "318", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101614", name: "Waad Ibrahim Farouk", seat: "319", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101615", name: "Wafaa Ahmed Bdeer Msoud", seat: "320", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101616", name: "Wafaa Saad Abozeid Nasef", seat: "321", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101617", name: "Wafaa Kotb Abdelmonem Saad", seat: "322", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101618", name: "Yara Ibrahim Mohamed", seat: "323", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101619", name: "Yara Elsayed Elsaeed Mohamed", seat: "324", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101620", name: "Yara Mohamed Ahmed", seat: "325", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101621", name: "Yasser Hany Hassanin", seat: "326", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101622", name: "Yasmin Reda Fathy Mohamed", seat: "327", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101623", name: "Yasmeen Samir Elpriens", seat: "328", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101624", name: "Yasmin Abdelrahman Fathy Hassan El-Saragy", seat: "329", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101625", name: "Yasmen Abdelaziz Abdalsalam Abdelaziz", seat: "330", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101626", name: "Yasmeen Nashat Esmail Ali Brakat", seat: "331", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101627", name: "Youssef Elsayed Salah Mahmoud", seat: "332", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101628", name: "Youssef Ashraf Kamel Marey", seat: "333", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101629", name: "Youssef Reda Abdelmawgoud Ahmed Ibrahim", seat: "334", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101630", name: "Yousef Sobhy Ashour Saed", seat: "335", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101631", name: "Yousef Abdelmgeed Ahmed", seat: "336", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101632", name: "Yousef Magdy Ali", seat: "337", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101633", name: "Yousef Mohammed Said Ahmed Ibrahim Sallam", seat: "338", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101636", name: "Yousef Mahmoued Mohamed Okasha", seat: "339", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101637", name: "Youssef Mokhtar Farg", seat: "340", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101638", name: "Yousef Waleed Abd Elhady Ahmed", seat: "341", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+            { id: "225101639", name: "Reem Yahya Abdelsalam", seat: "342", room: "TUR_I107", time: "04:15 PM to 05:45 PM" },
+
+            // --- TUR_I102 ---
+            { id: "225101581", name: "Nada Ahmed Ismail Ahmed", seat: "409", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101582", name: "Nada Tamer Said Mohamed Elshishiny", seat: "410", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101583", name: "Nada Mamdouh Ramadan Abdalaziz", seat: "411", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101584", name: "Nada Ahmed Abd Elmonsef Abd Elkader Srour", seat: "412", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101585", name: "Nada Ramdan Hamama Ebrahim", seat: "413", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101586", name: "Nasr Abdo Nasr", seat: "414", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101587", name: "Nagham Mohamed Safy Elbakry Elsayed", seat: "415", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101588", name: "Nour Aboelsoud Omran", seat: "416", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101589", name: "Nour Ahmed Abbas Ismail", seat: "417", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101590", name: "Nour Ahmed Abdelrazek Elsayedahmed", seat: "418", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101591", name: "Nour Alaa Ezzat Ibrahim El-Tabbakh", seat: "419", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101592", name: "Nour Mohamed Gamal", seat: "420", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101593", name: "Nora Ashraf Mohamed", seat: "421", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101594", name: "Norhan Ahmed Hassan", seat: "422", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101595", name: "Nourhan Ahmed Mohamed Mohamed", seat: "423", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101596", name: "Norhan Hossam Abdlftah Sdeek", seat: "424", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101597", name: "Nourhan Abdelqawi Mohammed Reyad", seat: "425", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101598", name: "Norhan Mohamed Abomoslem Metwally Ibrahim", seat: "426", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101599", name: "Hagar Asaad Abdelmotelb Mohamed Nada", seat: "427", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101600", name: "Hager Reda Abdelaty", seat: "428", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101601", name: "Hager Abd Elhaleem Ahmed", seat: "429", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101602", name: "Hager Abdo Elawady Mohamed", seat: "430", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+            { id: "225101603", name: "Hager Lamlom Zaki Fathala", seat: "431", room: "TUR_I102", time: "04:15 PM to 05:45 PM" },
+
+            // --- L4 ---
+            { id: "225101486", name: "Mohamed Qassem Shawky Al Alwani", seat: "217", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101487", name: "Mohamed Mohamed Ashour Ahmed", seat: "218", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101488", name: "Mohamed Mahmoud Ismail Abd Elfadil", seat: "219", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101489", name: "Mohamed Mahmoud Hamdeen Mahmoyd Hassan", seat: "220", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101490", name: "Mohamed Mahmoud Fikri", seat: "221", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101491", name: "Mohamed Mahmoud Metwally Atwa Metwally", seat: "222", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101492", name: "Mohamed Mahmoud Nagy", seat: "223", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101493", name: "Mohamed Mostafa Abdelfataah", seat: "224", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101494", name: "Mohamed Mostafa Mohamed Mostafa", seat: "225", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101495", name: "Mohamed Mamdouh Ebrahim", seat: "226", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101496", name: "Mohammed Hany Fathy Mahmmod Farg Ali", seat: "227", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101497", name: "Mohamed Waleed Ahmed Fatouh", seat: "228", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101498", name: "Mohamed Walid Mohamed Elbiely", seat: "229", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101499", name: "Mahmoud Ibrahim Ibrahim Abdelwahab", seat: "230", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101500", name: "Mahmoud Ashraf Mahmoud", seat: "231", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101501", name: "Mahmoud Khalaf Mohammed Ragab Mohammed", seat: "232", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101502", name: "Mahmoud Zakery Eliwa", seat: "233", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101503", name: "Mahmoud Reda Abd Elwahed Elsawy", seat: "234", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101504", name: "Mahmoud Samir Mohamed Ghareb", seat: "235", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101506", name: "Mahmoud Ali Hamed Elkadeem", seat: "236", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101507", name: "Mahmoud Emad Ramdan", seat: "237", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101508", name: "Mahmoud Mohamed Abdelnabi Mohamed", seat: "238", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101509", name: "Mahmoud Mostafa Ali Ahmed Mostafa", seat: "239", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101511", name: "Mahmoud Yousry Mohamed Ebrahim", seat: "240", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101512", name: "Modaser Ahmed Elsaied Saad", seat: "241", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101513", name: "Maram Ahmed Abd Elazeem Hassan", seat: "242", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101514", name: "Marwa Nohamed Mamdoh Ali Elgamal", seat: "243", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101515", name: "Mariam Ahmed Ebrahem Mahmmoud Ahmed Zarad", seat: "244", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101516", name: "Mariam Ahmed Rabi", seat: "245", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101517", name: "Mariam Osama Mahrous Ebrahim Hammad", seat: "246", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101518", name: "Marim Elsaied Mohamed Jamal Elden Shafie", seat: "247", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101519", name: "Mariam Elsayed Eid Elsayed", seat: "248", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101520", name: "Maryam Hossam Fawzy Ahmed Oweis", seat: "249", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101521", name: "Mariam Hassan Ismaiel Ibrahem Fawaz", seat: "250", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101522", name: "Mariam Saeed Mohamed Saeed Metwaly", seat: "251", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101523", name: "Mariam Alaa Shaban Nassar", seat: "252", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101524", name: "Mariam Magdy Mostafa Ahmady", seat: "253", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101525", name: "Mariam Mohamed Ahmed El Azab", seat: "254", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101526", name: "Mariam Mohamed Amer Abdallah", seat: "255", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101527", name: "Mariam Mohamed Mohamed", seat: "256", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101528", name: "Mariam Mohamed Mahmoud Ali", seat: "257", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101529", name: "Mariam Hany Shaker Abdelmoaty", seat: "258", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101530", name: "Mariam Haytham Sabty Abofaty", seat: "259", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101531", name: "Mostafa Ekramy Eizat Hassan Hanoon", seat: "260", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101532", name: "Mostafa Ayman Nabawy Mostafa", seat: "261", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101533", name: "Mostafa Adel Mostafa", seat: "262", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101534", name: "Mostafa Mahmoud Ali Khedr", seat: "263", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101535", name: "Mustafa Madhat Mustafa Abdelati", seat: "264", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101536", name: "Moustafa Mohamed Yasain Gad", seat: "265", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101537", name: "Moaz Ahmed Ragab", seat: "266", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101538", name: "Moaz Osama Abdelgelil", seat: "267", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101539", name: "Moataz Ramdan Ahmed Ali", seat: "268", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101540", name: "Moataz Mohamed Mohamed Hassan", seat: "269", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101541", name: "Malk Ahmed Abd Elaziz", seat: "270", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101542", name: "Malak Hamada Abdelstar", seat: "271", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101543", name: "Malak Samy Elsaed Mahmoud Metoali Hamad", seat: "272", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101544", name: "Malak Talat Elwkeil", seat: "273", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101545", name: "Malak Amr Saeel Mahmoud", seat: "274", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101546", name: "Malak Mohamed Comaa Abdelaziz", seat: "275", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101547", name: "Manal Mohamed Abdelsalam", seat: "276", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101548", name: "Mennat Allah Mohamed Abdel Sattar Ali", seat: "277", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101549", name: "Menna Allah Mohamed Mahmoud El-Qotb Masoud", seat: "278", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101550", name: "Menaa Ibrahim Mustafa Ali Daewish", seat: "279", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101551", name: "Menea Eldosouky Elemam Eldosouky Elnagar", seat: "280", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101553", name: "Menna Allah Rabea", seat: "281", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101554", name: "Mena Ala Mohamed Hamdiy Mohamed Ghanem", seat: "282", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101555", name: "Mena Alah Mohammed Fathi Alshinawy Radwan", seat: "283", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101556", name: "Menaa Allah Mostafa Atiya Ahmed Abo El Hassan", seat: "284", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101557", name: "Menna Ebrahem Elsaid Ebrahem Ahmed", seat: "285", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101558", name: "Menna Ebraheem Goda Ebraheem", seat: "286", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101559", name: "Menna Sameh Mohmoud Ibrahem", seat: "287", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101560", name: "Mena Ali Ramadan", seat: "288", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101561", name: "Mena Mohamed Mahmoud", seat: "289", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101562", name: "Mona Mahmoud Mostafa Mahmoud", seat: "290", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101563", name: "Moneira El-Sayed Fathy El-Sayed Saleh", seat: "291", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101564", name: "Maha Mohamed Mahmoud Bisher", seat: "292", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101565", name: "Maha Yousri Batiha", seat: "293", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101566", name: "Mahdy Ali Mahdy Barkat", seat: "294", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101567", name: "Mohanad Mohamed Abdelmordy", seat: "295", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101568", name: "Momen Hamed Fathe Ahmed Soliman", seat: "296", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101569", name: "Momena Saeed Mostafa Mostafa Shama", seat: "297", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101570", name: "Mai Ayman Abd Alhady", seat: "298", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101571", name: "Mayada Ek Shahat Fikry", seat: "299", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101572", name: "Myeriam Yasser Hassan", seat: "300", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101573", name: "Nadeen Elsayed Sapry Saed", seat: "301", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101574", name: "Nabil Shaban Zaid Fahim", seat: "302", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101575", name: "Nabila Tarek Mohamed Elsaid Mohamed", seat: "303", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101576", name: "Nabila Yousef Ali Mansour Galala", seat: "304", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101577", name: "Najah Mohamad Nasr Aldin Mohamad Saeed", seat: "305", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101578", name: "Nagwa Ibrahim Ibrahim", seat: "306", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101579", name: "Nada Reada Mohamed", seat: "307", room: "L4", time: "04:15 PM to 05:45 PM" },
+            { id: "225101580", name: "Nada Ahmed Mohamed", seat: "308", room: "L4", time: "04:15 PM to 05:45 PM" },
+
+            // --- L3 (04:15 PM) ---
+            { id: "225101431", name: "Omar Mohamed Ahmed Abdel Hamid", seat: "163", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101432", name: "Omar Mohame Debrahem Ebrahem", seat: "164", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101433", name: "Omar Mohamed Hussein Ali", seat: "165", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101434", name: "Amr Ibrahim Abdelmotelb Mohamed", seat: "166", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101435", name: "Amr Raaft Elsaed Elnemr", seat: "167", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101436", name: "Amr Tarek Abd Elrauf Sarhan", seat: "168", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101437", name: "Amr Mohamed Abdelmonem Ismail", seat: "169", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101438", name: "Ghada Emad Hamdy Abdelmotlib", seat: "170", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101439", name: "Fares Ebrahim Saad Zaghloui Younes Komper", seat: "171", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101440", name: "Fares Esmail Ganm", seat: "172", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101441", name: "Fares Ayman Ahmed Morsy", seat: "173", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101442", name: "Fatima Alzahraa Hemdan Mohamed Hashem", seat: "174", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101443", name: "Fatima Rabei Zaher Ghaffar Youssf", seat: "175", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101445", name: "Ftama Mohammed Fathy Abd Elnaby Morsy", seat: "176", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101446", name: "Fatma Mahmoud Mahmoud", seat: "177", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101447", name: "Fathy Radwan Fathy Khalil", seat: "178", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101448", name: "Fardous Mohamed Saber Mohamed", seat: "179", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101449", name: "Fouad Sherif Fouad Ebrahim Ali", seat: "180", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101450", name: "Karem Attia Mubarak Mohamed", seat: "181", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101451", name: "Kamal Haitham Kamal", seat: "182", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101452", name: "Mazen Samy Mahmoud Amir", seat: "183", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101453", name: "Mazen Nagy Mahmoud Mohamed Khatab", seat: "184", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101454", name: "Mohamed Ahmed Refaat Bosery Haron", seat: "185", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101455", name: "Mohamed Ahmed Saad Hamed", seat: "186", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101456", name: "Mohamed Ahmed Saeid Sanior", seat: "187", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101457", name: "Mohamed Ahmed Ali Ahmed", seat: "188", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101458", name: "Mohamed Ahmed Mohamed Abelget Sleem", seat: "189", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101459", name: "Mohamed Aser Mostafa Mostafa", seat: "190", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101460", name: "Mohamed Ashraf Galal Zalalt", seat: "191", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101461", name: "Mohamed Ashraf Saeed Sayed Diab", seat: "192", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101462", name: "Mohamed Eldousky Elemam Eldosouky", seat: "193", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101463", name: "Mohamed Elsaeed Abdelfattah", seat: "194", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101464", name: "Mohamed Elsayed Mohamed Elsayed", seat: "195", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101465", name: "Mohamed Elmghawry Ahmed Ali", seat: "196", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101466", name: "Mohammed Tamer Rezk Elmezin", seat: "197", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101467", name: "Mohamed Tamer Mohamed Saleh", seat: "198", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101468", name: "Mohamed Gamal Abd Elgawad", seat: "199", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101469", name: "Mohammed Hamdi Saad Musa Daoud", seat: "200", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101470", name: "Mohamed Ramdan Akl", seat: "201", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101471", name: "Mohamed Saad Zaglool Mohamed Mosa Khenazy", seat: "202", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101472", name: "Mohamed Salama Shaban Abdo", seat: "203", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101473", name: "Mohamed Sobhe Ibrahim", seat: "204", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101474", name: "Mohamed Salah Eldin Ahmed", seat: "205", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101475", name: "Mohamed Atef Ramadan Taha", seat: "206", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101476", name: "Mohamed Atef Mostafa Metwaly", seat: "207", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101477", name: "Mohamed Essam Adly Naeem Alramkh", seat: "208", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101478", name: "Mohamed Atia Mohamed Khedr", seat: "209", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101479", name: "Mohamed Ali Atya Ebrahem Atya", seat: "210", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101480", name: "Mohamed Aliwa Mohamed Abdelal Ahmed", seat: "211", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101481", name: "Mohamed Emad Abdelgawad Abdallah", seat: "212", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101482", name: "Mohamed Amr Khalifa Ahmed", seat: "213", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101483", name: "Mohamed Farag Mohamed Ramadan", seat: "214", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101484", name: "Mohamed Fekri Abdelmonem Abdelghni", seat: "215", room: "L3", time: "04:15 PM to 05:45 PM" },
+            { id: "225101485", name: "Mohamed Fouad Mohamed Ahmed Eisa", seat: "216", room: "L3", time: "04:15 PM to 05:45 PM" },
+
+            // --- L2 (04:15 PM) ---
+            { id: "225101378", name: "Shahd Mohamed Ahmed Ali Albayomi", seat: "111", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101379", name: "Shaimaa Hegazy Rizk", seat: "112", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101380", name: "Shimaa Saeed Kotb Hassan", seat: "113", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101381", name: "Sabreen Elsayed Farouk", seat: "114", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101382", name: "Doha Mahmoud Abdelrahman", seat: "115", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101383", name: "Doha Wafy Abdelmonem Rizk Elsalsely", seat: "116", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101384", name: "Taha Mahmoud Galal Abdelmonem Eisa", seat: "117", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101385", name: "Asem Ahmed Mamdoh Ahmed", seat: "118", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101386", name: "Assem Abdelhamid Mohamed Saad Gemaie", seat: "119", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101387", name: "Aisha Gamal Elsayed", seat: "120", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101388", name: "Abdelrhman Abdelwahed Mahfouz Shanb", seat: "121", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101389", name: "Abdelrhman Hani Elshabrawy Mohamed", seat: "122", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101390", name: "Abdelwahab Ebrahim Abdelwahab Ahmed", seat: "123", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101391", name: "Abdelgawad Mohamed Eid", seat: "124", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101392", name: "Abdelhalim Mohamed Diab Eldeep", seat: "125", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101393", name: "Abd Elhamid Karam Abd Elhamid Alsayed", seat: "126", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101394", name: "Abdelrahman Ahmed Mohamed", seat: "127", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101395", name: "Abdelrahman Gamal Mawad Ismail", seat: "128", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101396", name: "Abdelrahman Helmy Abdelaziz Elsaid", seat: "129", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101397", name: "Abdelrahman Said Wageh", seat: "130", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101398", name: "Abdulrahman Sophe Shawky Mohammed Abdulsalam", seat: "131", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101399", name: "Abdelrahman Abdelhay Saad Ahmed", seat: "132", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101400", name: "Abdelrahman Mohamed Fathy Abdelmanem", seat: "133", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101401", name: "Abdelrahman Mohamed Mohamed", seat: "134", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101402", name: "Abdelrahman Mohamed Mostafa", seat: "135", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101403", name: "Abdelrahman Mahmoud Salah", seat: "136", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101404", name: "Abd Elrahman Mahmoud Eid", seat: "137", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101405", name: "Abdelrahman Nasser Ezz Elarab", seat: "138", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101406", name: "Abdelrahman Hany Gomaa Abdelaziz Ali", seat: "139", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101408", name: "Abdelfattah Mohamed El-Saeed Mohamed Mostafa", seat: "140", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101409", name: "Abdullah Ahmed Mohammed Elfadly", seat: "141", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101410", name: "Abdallah Gomaa Abdallah Awad", seat: "142", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101411", name: "Abdullah Hossam Abdullah Elshehawy", seat: "143", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101412", name: "Abdallah Zaher Abdelraaof", seat: "144", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101413", name: "Abdallah Saied Ali Elarga", seat: "145", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101414", name: "Abdullah Mahmoud Salah", seat: "146", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101415", name: "Abeer Yassen Saleh Azab", seat: "147", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101416", name: "Atyat Shehata Abdelsalam Obaid", seat: "148", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101417", name: "Ola Mohamed Gamel Rashed Hassan", seat: "149", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101418", name: "Alaa Mohiyeldeen Mohamed Elshikh", seat: "150", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101419", name: "Alaaeldin Mohamed Hassan", seat: "151", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101420", name: "Ali Saeed Ali Abdelwahab Mohamed", seat: "152", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101421", name: "Ali Sayed Rabi Noreldin", seat: "153", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101422", name: "Ali Mohamed Abdelsalam Ali", seat: "154", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101423", name: "Ali Nabil Mohamed", seat: "155", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101424", name: "Ali Shaban Ebrahim Anwr Ghazy", seat: "156", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101425", name: "Emad Fawzy Mohamed Maamoon", seat: "157", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101426", name: "Omar Ahmed Omar Hussein", seat: "158", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101427", name: "Omar Ahmed Mostafa Abd Elbaqy", seat: "159", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101428", name: "Omar Adel Abdelrehim Mohamed Dapor", seat: "160", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101429", name: "Omar Assem Khider Mohamed", seat: "161", room: "L2", time: "04:15 PM to 05:45 PM" },
+            { id: "225101430", name: "Omar Eid Soliman Mohamed", seat: "162", room: "L2", time: "04:15 PM to 05:45 PM" },
+
+            // --- L1b (04:15 PM) ---
+            { id: "225101333", name: "Rawan Ahmed Mohamed Mohamed Shehata", seat: "71", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101334", name: "Rawan Khaled Abd Elsatar Melegy", seat: "72", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101335", name: "Rawan Tarek Eid Abdelmagid Elsayed", seat: "73", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101336", name: "Romany Adel Saeid", seat: "74", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101337", name: "Romany Samell Saleep Ayad", seat: "75", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101338", name: "Roaa Hussein Ibrahim Mohamed Abdelrahman", seat: "76", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101341", name: "Zyad Osama Gomaa Amer", seat: "77", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101342", name: "Zyad Saleh Abu Alfath Farag Tayel", seat: "78", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101343", name: "Zyad Tarek Abd Elraouf Sarhan", seat: "79", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101344", name: "Zyad Alaa Shaban", seat: "80", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101345", name: "Ziad Mohamed El Batawesy Atta", seat: "81", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101346", name: "Ziad Nour Ali Atata", seat: "82", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101347", name: "Sara Samir Ahmed Abdelkadir", seat: "83", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101348", name: "Sarah Abdelqader Mohamed Abdelqader Yousof", seat: "84", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101349", name: "Sara Mohamed Elazazy Abdo", seat: "85", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101352", name: "Saad Ebrahim Shawky Elsawy", seat: "86", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101353", name: "Salma Asim Abdelfattah Yahya", seat: "87", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101355", name: "Salma Mohamed Mabrouk Abdelwahab", seat: "88", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101356", name: "Salma Ashraf Kamel", seat: "89", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101357", name: "Salma Wesam Mohamed", seat: "90", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101358", name: "Salwa Ramdan Said Abd Elsadek", seat: "91", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101359", name: "Sama Reda Amin Mouhamed", seat: "92", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101360", name: "Sama Samir Abdelazem Tolba", seat: "93", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101361", name: "Samah Mohamed Elsaeid Elbarady", seat: "94", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101362", name: "Samer Mohamed Samer Aboshahb", seat: "95", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101363", name: "Siham Raafat Al-Morsi", seat: "96", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101364", name: "Sohaila Elsayed Yousef", seat: "97", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101365", name: "Soma Abd Elnaser Abd Elfadil Hassan Soliman", seat: "98", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101366", name: "Sohanda Hamed Abdelfatah Bahnasi", seat: "99", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101367", name: "Saif Ahmed Mostafa Lashen Ewada", seat: "100", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101368", name: "Saif Abd Elhamid Tantawy", seat: "101", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101369", name: "Shorouk Ashraf Elsayed Abdelmaksoud", seat: "102", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101370", name: "Shrouk Abd Elmajeed Hussein Muhammad", seat: "103", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101371", name: "Shorouk Yasser Abdelnaby El-Sayed Atia", seat: "104", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101372", name: "Shiref Mohamed Elsayed", seat: "105", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101373", name: "Shehab Essam Abdel Meneam Abdallah Madkor", seat: "106", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101374", name: "Shahd Osama Abdelhalim Ramadan Eid", seat: "107", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101375", name: "Shahd Abdelmoneem Heshmat", seat: "108", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101376", name: "Shahd Ali Mohamed Ahmed", seat: "109", room: "L1b", time: "04:15 PM to 05:45 PM" },
+            { id: "225101377", name: "Shahd Omer Gomaa Mohamed", seat: "110", room: "L1b", time: "04:15 PM to 05:45 PM" },
+
+            // --- L1a (04:15 PM) ---
+            { id: "225101261", name: "Eman Emad Rabea Ahmed Elkholeay", seat: "1", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101262", name: "Eman Momen Ebrahim", seat: "2", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101263", name: "Eman Niazy Nman Abd Elbaset", seat: "3", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101264", name: "Eman Hisham Elsayed Hassan", seat: "4", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101265", name: "Enal Samir Ahmed Ali Noureldin", seat: "5", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101266", name: "Aya Samy Mostafa", seat: "6", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101267", name: "Aya Farhat Mohamed Abd Elmawla", seat: "7", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101268", name: "Ahlam Abdelhaseb Mohamed Ali", seat: "8", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101269", name: "Ahmed Ibrahim Abdelnabi Ibrahim", seat: "9", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101270", name: "Ahmed Elsayed Rezk Abozead", seat: "10", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101271", name: "Ahmed Mohamed Salah Salem", seat: "11", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101272", name: "Adham Said Fawzy Abdella", seat: "12", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101273", name: "Alaa Mohamed Elslawi", seat: "13", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101274", name: "Alaa Mohamed Amin Ebrahim", seat: "14", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101275", name: "Alaa Mohamed Khalel Ali", seat: "15", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101276", name: "Amira Abdelaziz Aboubakr", seat: "16", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101277", name: "Ayat Abd Elrazk Ahmed Mohamed Sallam", seat: "17", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101278", name: "Aya Elsayed Ahmed Aboraya", seat: "18", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101279", name: "Batool Mohammed Tawfeek Sanad", seat: "19", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101280", name: "Basmala Khalid Ibrahim Attia", seat: "20", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101281", name: "Basmala Ahmed Abdelmwly Elhndawy", seat: "21", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101282", name: "Basmala Khaled Mahmoud", seat: "22", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101283", name: "Bassmala Sherief Abdelhady Hassan", seat: "23", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101284", name: "Basmala Awad Abd Elwahed Elsawy", seat: "24", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101285", name: "Basmala Fouda Mohamed Abdelrazek Mohamed", seat: "25", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101286", name: "Basmala Mohamed Abdelsamie", seat: "26", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101287", name: "Basmala Mohamed Mohamed Khalil", seat: "27", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101288", name: "Bassant Ahmed Mohamed Ezzelregal", seat: "28", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101289", name: "Bassant Reda Mohamed Elsaid Hasan", seat: "29", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101290", name: "Basant Mohamed Mohamed Nada", seat: "30", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101291", name: "Belal Bayomi Bayomi Zakria", seat: "31", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101292", name: "Belal Hamouda Farag", seat: "32", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101293", name: "Belal Mohamed Ibrahim", seat: "33", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101295", name: "Tabark Salah Mostafa Ahmady", seat: "34", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101296", name: "Tasneem Ahmed Ebrahem", seat: "35", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101298", name: "Gamal Mostafa Gamalelden Shamselden", seat: "36", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101299", name: "Jana Ibrahim Abdelaal Meselhy", seat: "37", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101300", name: "Jana Tarek Ahmed Mohamed Abo Mousa", seat: "38", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101301", name: "George Hanna Gabriel Eskandar", seat: "39", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101302", name: "Habiba Mohamed Mahmoud Mohamed", seat: "40", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101303", name: "Habiba Ahmed Amin Waly", seat: "41", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101304", name: "Habeba Osama Elsayed Mohamed", seat: "42", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101305", name: "Habiba Mohamed Saeed Mohamed", seat: "43", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101306", name: "Habiba Mohamed Abdelkareem Mohamed", seat: "44", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101307", name: "Habiba Mohamed Nagep", seat: "45", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101308", name: "Habiba Wagdey Fathey Mohamed", seat: "46", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101309", name: "Hossam Ahmed Abutalob Issa", seat: "47", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101310", name: "Hosam Eldin Kenawy Qotp", seat: "48", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101311", name: "Hossam Ali Abdelrahman Salama", seat: "49", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101312", name: "Haffsa Emad Aldeen Abd Alhay Ghanem", seat: "50", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101313", name: "Hamdino Said Ibrahim Mohamed", seat: "51", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101314", name: "Haneen Ahmed Elsaed", seat: "52", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101315", name: "Kholoud Khaled Riad Saad Rezk", seat: "53", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101316", name: "Khlood Maged Mohamed Elbaba", seat: "54", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101317", name: "Khloud Hany Mohamed Elsayed Mashal", seat: "55", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101318", name: "Khairy Mostafa Khairy Gouda", seat: "56", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101319", name: "Donia Mostafa Atef Mohamed", seat: "57", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101320", name: "Donia Hany Ebrahim Elfalala", seat: "58", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101321", name: "Rehab Mohamed Mohamed Abd Elwarith", seat: "59", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101322", name: "Rahma Elsaid Ahmed Mohammed", seat: "60", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101323", name: "Rahma Ahmed Mohamed Ahmed Sayed", seat: "61", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101324", name: "Rahma Ehab Mohamed", seat: "62", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101325", name: "Rahma Gamal Zaki Ahmed", seat: "63", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101326", name: "Rahma Saeid Mohamed Khedr", seat: "64", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101327", name: "Rahma Shawki Rizk Mohamed Fares", seat: "65", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101328", name: "Rahma Lamy Ebrahim Hafez", seat: "66", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101329", name: "Rahma Mohamed Omar Nasr", seat: "67", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101330", name: "Rahma Mohamed Nasr Mohamed", seat: "68", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101331", name: "Rofida Eid Ahmed Kamel", seat: "69", room: "L1a", time: "04:15 PM to 05:45 PM" },
+            { id: "225101332", name: "Rana Sameh Mohamed Elsayed", seat: "70", room: "L1a", time: "04:15 PM to 05:45 PM" },
+
+            // --- L3 (02:30 PM) ---
+            { id: "225101205", name: "Ahmed Hafiz Saber Elsayed", seat: "163", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101206", name: "Ahmed Saad Taha Silman", seat: "164", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101207", name: "Ahmed Said Abdulaziz Mansour", seat: "165", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101208", name: "Ahmed Sobhy Elmonsif Hamed Yousief", seat: "166", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101209", name: "Ahmed Abed Abdwlhafeez Eissa", seat: "167", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101210", name: "Ahmed Adel Ahmed Ebrahim", seat: "168", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101212", name: "Ahmed Abdelhamid Ahmed Abdelhamid Mohamed El-Sayed", seat: "169", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101213", name: "Ahmed Abdelrahman Emam", seat: "170", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101214", name: "Ahmed Abdelaziem Ahmed", seat: "171", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101215", name: "Ahmed Ali Rizk Ali", seat: "172", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101216", name: "Ahmed Eid Salah", seat: "173", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101217", name: "Ahmed Magdy Ahmed Abaas", seat: "174", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101218", name: "Ahmed Mohamed Aboelhassan", seat: "175", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101219", name: "Ahmed Mohamed Ahmed Mohamed El-Saheity", seat: "176", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101221", name: "Ahmed Mohamed Elhamoly Sultan", seat: "177", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101222", name: "Ahmed Mohammed Shaban Salama", seat: "178", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101223", name: "Ahmed Mohamed Abdelkhaleq Mohamed", seat: "179", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101224", name: "Ahmed Mohammed Mohammed", seat: "180", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101225", name: "Ahmed Mohamed Mohamed Abdel Rahman", seat: "181", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101226", name: "Ahmed Mahmoud Saeed", seat: "182", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101227", name: "Ahmed Mossad Mohamed Saad", seat: "183", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101228", name: "Ahmed Mostafa Ali Mostafa", seat: "184", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101229", name: "Ahmed Hany Salmy Dakhlallah Selim", seat: "185", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101230", name: "Arwa Kamal Ali Abdelfadil", seat: "186", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101231", name: "Osama Ahmed Salama Sayed Ahmed Ganana", seat: "187", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101232", name: "Osama Mohamed Elsayed Saad Hsanin", seat: "188", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101233", name: "Esraa Ahmed Mostafa Mohamed", seat: "189", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101234", name: "Esraa Ramadan Mohamed Fathallah El-Sorady", seat: "190", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101235", name: "Esraa Saeed Bassiouny Abdelrazek Soliman", seat: "191", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101236", name: "Esraa Saied Othman Ahmed", seat: "192", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101237", name: "Esra Mohamed Saad", seat: "193", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101238", name: "Asmaa Hamdy Mohamed Ebrahim Elashmawy", seat: "194", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101239", name: "Asmer Reda Faisal Younes Rageh", seat: "195", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101240", name: "Afnan Eid Mahmoud Nemr", seat: "196", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101241", name: "Alaa Mohamed Nady Zaky", seat: "197", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101242", name: "Alaa Mohamed Mohamed Salim", seat: "198", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101243", name: "Amal Ahmed Ali Abo Khalifa", seat: "199", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101244", name: "Amaal Saied Mohammed", seat: "200", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101245", name: "Amal Mahmoud Mohamed Abdelmegid Khalil Mohamed", seat: "201", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101246", name: "Omnia Mohamed Ahmed Eldesoky", seat: "202", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101247", name: "Amir Elsayed Mahrous Abdo Gado", seat: "203", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101248", name: "Amira Mohamed Mohamed Abdul Azim", seat: "204", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101249", name: "Amina Mohamed Taha Elnaggar", seat: "205", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101250", name: "Engi Elsaid Ahmed Mohamed", seat: "206", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101251", name: "Anass Abdmoenem Mohamed Abdo", seat: "207", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101252", name: "Anas Essam Hassan", seat: "208", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101253", name: "Anaam Mokhtar Ahmed Mokhtar Alaam", seat: "209", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101254", name: "Eyad Magdy Elsaid Mohamed", seat: "210", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101255", name: "Aya Ahmed Mostafa Mohmoud", seat: "211", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101256", name: "Eman Osama Hassan", seat: "212", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101257", name: "Eman Elsaid Shaban Khalil", seat: "213", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101258", name: "Eman Elsayed Mohamed Elsayed", seat: "214", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101259", name: "Eman Adel Ahmed Alsayed", seat: "215", room: "L3", time: "02:30 PM to 04:00 PM" },
+            { id: "225101260", name: "Eman Abd Elnasser Abdelhamid Soliman", seat: "216", room: "L3", time: "02:30 PM to 04:00 PM" },
+
+            // --- L2 (02:30 PM) ---
+            { id: "223101056", name: "Mohamed Abd El Wahed Mohamed Mohamed Nosier", seat: "111", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "223101080", name: "Mohamed Saeed Mohamed Attia Issa", seat: "112", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "223101137", name: "Shahd Mohamed Metwally Ahmed Alwakil", seat: "113", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101059", name: "Ramadan Elsayed Ramadan Saad Mohammed", seat: "114", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101105", name: "Ahmad Essam Awad Muhammad Al Said", seat: "115", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101136", name: "Menna Tullah Hussien", seat: "116", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101137", name: "Ahmed Mohamed Esmile Hassin Basla", seat: "117", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101141", name: "Alhassan Ali Hassan Ali Ibrahim", seat: "118", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101186", name: "Mohamed Yasser Hamed Aid", seat: "119", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101223", name: "Khadiga Ashraf Fathy Abdelkader", seat: "120", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101224", name: "Mohammed Saber Abdelhameed Elewah", seat: "121", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101226", name: "Mahmoud Ahmed Mohamed Elramady", seat: "122", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101249", name: "Omar Ihab Farag Abdelwanis", seat: "123", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101257", name: "Basem Reda Abdullah Tolba", seat: "124", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101259", name: "Fatma Ibrahim Mohamed Abdelghafar", seat: "125", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101274", name: "Abdelrhman Said Soliman Khater", seat: "126", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101297", name: "Ahmed Eid Elsaid Mahmoud Hessin", seat: "127", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101303", name: "Islam Rajab Faraj Abdul Muttalib Nouh Edris", seat: "128", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101319", name: "Ahamed Shahat Abdelsalam Mohamed", seat: "129", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101326", name: "Motaz Mashhour Mohamed Ali Yasen", seat: "130", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101342", name: "Anwar Abdeldayem Hamed Abdeldayem Shaalan", seat: "131", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101344", name: "Haneen Mostafa Said Zidan", seat: "132", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101353", name: "Alaa Adel Salah Kamel", seat: "133", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101356", name: "Abdullah Mustafa Hassan Salam", seat: "134", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101371", name: "Rahma Sherif Yosef Mohamed", seat: "135", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101374", name: "Yomna Elsayed Ahmed Assaf", seat: "136", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101404", name: "Mariam Mohamed Saed Sleim Hassan", seat: "137", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101410", name: "Eslam Ahmed Mostafa Mohamed", seat: "138", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101416", name: "Maryam Ashraf Mohammed Ghanem Salem", seat: "139", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101437", name: "Youssef Raaed Mahmoued Ahmed", seat: "140", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101440", name: "Esraa Mohamed Elsayed Abdelrazek", seat: "141", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101444", name: "Zeyad Muhammed Basuoni Ali Basuoni Abo Yosif", seat: "142", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101455", name: "Bsmala Sameer Said", seat: "143", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101459", name: "Shady Mohamed Mahrous Sarhan", seat: "144", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101460", name: "Mahmoud Hussein Salah Hussein", seat: "145", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101464", name: "Amen Ahmed Al-Sayed Dawood", seat: "146", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101465", name: "Mohamed Samir Abd Elhakym Labib Abd Elnaby", seat: "147", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101468", name: "Mostafa Reda Salah", seat: "148", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101471", name: "Ahmed Saeed Mohamed Issa", seat: "149", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101473", name: "Abd El Rahman Waleed Mohamed Abd El Shafy Abo Zaid Ragab", seat: "150", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101474", name: "Mina Harby Zaky Ghattas Elkhayat", seat: "151", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101475", name: "Shorouk Ismail Mohamed Gazer", seat: "152", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101476", name: "Karim Sayed Khalil Ibrahim", seat: "153", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101483", name: "Momen Mohamed Osman Metwaly Farag", seat: "154", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101486", name: "Kareem Ahmed Mohamed Abdelrahman", seat: "155", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101487", name: "Mohamed Tamer Mohamed Shehata Ameen", seat: "156", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101490", name: "Ziad Badr Saud Mutlaq Alanazi", seat: "157", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "224101491", name: "Ahmed Hashem Hajji Al Nakhli", seat: "158", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "225101201", name: "Ibrahim Mahmoud Basyouny Mahmoud", seat: "159", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "225101202", name: "Ahmed Ibrahim Ali Ibrahim", seat: "160", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "225101203", name: "Ahmed Ebrahim Rabea Alsayed Sabah", seat: "161", room: "L2", time: "02:30 PM to 04:00 PM" },
+            { id: "225101204", name: "Ahmed Anwar Mohammed Abd Elhalim", seat: "162", room: "L2", time: "02:30 PM to 04:00 PM" }
+        ];
+
+        const searchInput = document.getElementById('searchInput');
+        const resultCard = document.getElementById('resultCard');
+        const errorMsg = document.getElementById('errorMsg');
+        const studentNameEl = document.getElementById('studentName');
+        const studentIDEl = document.getElementById('studentID');
+        const seatNumEl = document.getElementById('seatNum');
+        const roomFacilityEl = document.getElementById('roomFacility');
+        const examTimeEl = document.getElementById('examTime');
+
+        // دالة التحويل مع سهم أوضح
+        function getMappedRoom(room) {
+            const roomLower = room.toLowerCase();
+            if (roomLower === 'l3') return 'L3 ➡ A';
+            if (roomLower === 'l4') return 'L4 ➡ B';
+            if (roomLower === 'l2') return 'L2 ➡ C';
+            if (roomLower === 'l1a') return 'L1a ➡ D';
+            if (roomLower === 'l1b') return 'L1b ➡ E';
+            return room;
+        }
+
+        searchInput.addEventListener('input', function(e) {
+            const query = e.target.value.trim();
+            
+            resultCard.style.display = 'none';
+            errorMsg.style.display = 'none';
+
+            if (query.length > 0) {
+                const student = students.find(s => s.id === query);
+
+                if (student) {
+                    studentNameEl.textContent = student.name;
+                    studentIDEl.textContent = student.id;
+                    seatNumEl.textContent = student.seat;
+                    roomFacilityEl.textContent = getMappedRoom(student.room);
+                    examTimeEl.textContent = student.time;
+
+                    resultCard.style.display = 'block';
+                } else {
+                    errorMsg.style.display = 'block';
+                }
+            }
+        });
+    </script>
+</body>
+</html>
